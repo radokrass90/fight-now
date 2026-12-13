@@ -7,7 +7,7 @@ const run=s=>vm.runInContext(s,sb);
 run(`function scenario(index,facing=1){const m=new Match({mode:'training',arena:0,c1:CHARS[index],c2:CHARS[(index+7)%15],ctrl1:{type:'human'},ctrl2:{type:'dummy'}});m.phase='play';m.banner=null;const[a,b]=m.p;a.x=facing===1?400:560;b.x=a.x+facing*75;a.facing=facing;b.facing=-facing;a.state=b.state='idle';m.inputs=[{P:{}},{P:{}}];m.readInput=f=>m.inputs[f.side];return m;}`);
 const report=run(`{
  const results=[];
- for(let index=0;index<15;index++)for(const facing of [1,-1])for(const routeIndex of [0,1]){
+ for(let index=0;index<15;index++)for(const facing of [1,-1])for(const routeIndex of [0,1,2]){
   const m=scenario(index,facing),[a,b]=m.p,route=a.c.combos[routeIndex];let sent=0,lastSerial=-1,hitAt=-1;
   for(let frame=0;frame<230;frame++){
    let button=null;if(sent===0)button=route.buttons[sent++];
@@ -63,4 +63,4 @@ run(`{
  const training=scenario(0);for(let t=0;t<120;t++)training.update();
  if(training.timer!==60)throw Error('Training timer must remain unlimited');
 }`);
-fs.mkdirSync(path.resolve(root,'../review/dynamic-combat'),{recursive:true});fs.writeFileSync(path.resolve(root,'../review/dynamic-combat/logic.json'),JSON.stringify({routes:report,weapons},null,2));console.log('PASS: 60 character strings + 3,000 weapon strings using the painted weapon path, both directions, guard, dash and frozen presentation.');
+fs.mkdirSync(path.resolve(root,'../review/dynamic-combat'),{recursive:true});fs.writeFileSync(path.resolve(root,'../review/dynamic-combat/logic.json'),JSON.stringify({routes:report,weapons},null,2));console.log('PASS: 90 character strings + 3,000 weapon strings using the painted weapon path, both directions, guard, dash and frozen presentation.');

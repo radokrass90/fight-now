@@ -86,7 +86,8 @@ const CombatMotion=(()=>{
   if(!m||!h||Math.abs(m.handDX)+Math.abs(m.handDY)<.3){ctx.drawImage(img,frame.x*ratio,frame.y*ratio,512*ratio,512*ratio,-220*size,-464*size-airOffset*size,512*size,512*size);return;}
   // Deform a single silhouette in the brief transition, rather than crossfade
   // two transparent bodies. Steady poses still cost just one drawImage.
-  const bounds=frame.bounds,cols=8,rows=10,x0=(bounds.x-221)*size,y0=(bounds.y-465-airOffset)*size,w=(bounds.w+2)*size,ht=(bounds.h+2)*size;
+  const compact=typeof MOBILE!=="undefined" && MOBILE;
+  const bounds=frame.bounds,cols=compact?4:8,rows=compact?5:10,x0=(bounds.x-221)*size,y0=(bounds.y-465-airOffset)*size,w=(bounds.w+2)*size,ht=(bounds.h+2)*size;
   const xs=[...Array.from({length:cols+1},(_,i)=>x0+i*w/cols),h.sourceX].sort((a,b)=>a-b).filter((v,i,a)=>!i||v-a[i-1]>.01);
   const ys=[...Array.from({length:rows+1},(_,i)=>y0+i*ht/rows),h.sourceY].sort((a,b)=>a-b).filter((v,i,a)=>!i||v-a[i-1]>.01);
   for(let y=0;y<ys.length-1;y++)for(let x=0;x<xs.length-1;x++){

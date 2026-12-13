@@ -2,7 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const root=require('node:path').resolve(__dirname,'../game');
 const sandbox={console,setTimeout,clearTimeout,window:{},document:{documentElement:{dataset:{}}},Image:class{set src(v){this.onload?.();}},D2R:Math.PI/180};
 vm.createContext(sandbox);
-for(const file of ['i18n','language','data','character-art-data','extra-pose-data','character-art','fight'])vm.runInContext(fs.readFileSync(root+'/js/'+file+'.js','utf8'),sandbox);
+for(const file of ['i18n','language','data','reforged-fighter-data','character-art','fight'])vm.runInContext(fs.readFileSync(root+'/js/'+file+'.js','utf8'),sandbox);
 vm.runInContext(`
  const f={c:CHARS[0],state:'walk',facing:1,vx:2,pose:CHARS[0].stance};
  const forward=[],backward=[];
@@ -13,6 +13,7 @@ vm.runInContext(`
  f.state='cblock';window.testResult.lowBlock=CharacterArt.frameFor(f);
  f.state='down';f.lying=true;window.testResult.down=CharacterArt.frameFor(f);
  f.state='getup';f.st=2;window.testResult.rise=CharacterArt.frameFor(f);
+ const EXTRA_POSE_DATA={characters:REFORGED_FIGHTER_DATA.characters.map(c=>({...c,frames:c.frames.slice(10)}))};
  window.testResult.count=EXTRA_POSE_DATA.characters.length;
  window.testResult.frames=EXTRA_POSE_DATA.characters.reduce((n,c)=>n+c.frames.length,0);
  window.testResult.manifest=EXTRA_POSE_DATA;
@@ -22,7 +23,7 @@ assert.deepEqual(r.forward,[10,11,12,13,14,15]);assert.deepEqual(r.backward,[15,
 assert.deepEqual(r.attack,[0,16,16,4,4,17,0,0]);assert.equal(r.lowBlock,25);assert.equal(r.down,28);assert.equal(r.rise,29);
 if(process.argv.includes('--complete')){assert.equal(r.count,15);assert.equal(r.frames,300);}
 for(const c of r.manifest.characters){assert.equal(c.frames.length,20);assert.equal(new Set(c.frames.map(f=>f.name)).size,20);
- assert(fs.existsSync(root+'/assets/characters-hd/'+c.id+'/extra-20.webp'));
+ assert(fs.existsSync(root+'/assets/fighters-reforged/'+c.id+'/extra-20.webp'));
  for(const f of c.frames){assert(f.bounds.x>=0&&f.bounds.y>=0);assert(f.bounds.x+f.bounds.w<=512.1);assert(Math.abs(f.bounds.y+f.bounds.h-464)<.01);}
 }
 console.log(JSON.stringify({...r,manifest:undefined},null,2));
@@ -43,7 +44,7 @@ console.log('Normal attack timeline samples:',sandbox.window.sampled);
 (async()=>{
  const sharp=require('sharp');let checked=0;
  for(const c of r.manifest.characters){
-  const {data,info}=await sharp(root+'/assets/characters-hd/'+c.id+'/extra-20.webp').ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  const {data,info}=await sharp(root+'/assets/fighters-reforged/'+c.id+'/extra-20.webp').ensureAlpha().raw().toBuffer({resolveWithObject:true});
   assert.equal(info.width,2560);assert.equal(info.height,2048);
   for(let frame=0;frame<20;frame++){
    const ox=frame%5*512,oy=Math.floor(frame/5)*512;let count=0,bottom=-1;

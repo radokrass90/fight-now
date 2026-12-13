@@ -382,19 +382,25 @@ const MobileUI = (()=>{
     node.append(el('strong',route.name),comboKeys(route,'touch',confirmed,!!active),
       el('small',feedback?localize(feedback):hits+localize(' HITS')));
   }
+  let toolbarStamp='';
   function sync(){
     syncPortraitHUD();
     syncCoach();
     const menu=ownsMenu();document.body.classList.toggle('mobile-menu-open',menu);document.body.classList.toggle('native-menu-open',menu);
-    panel.hidden=!menu;document.getElementById('c').setAttribute('aria-hidden',String(menu));toolbar.hidden=!(['fight','vs'].includes(G.screen)&&!menu);
-    document.getElementById('mobilePause').hidden=G.screen!=='fight';document.getElementById('fullscreen').hidden=!document.documentElement.requestFullscreen;
-    document.getElementById('mobile-hint').textContent=Touch.active?(document.body.classList.contains('portrait')?localize('Move and attack together'):localize('Move and attack together')):localize('Esc / P to pause');
-    if(typeof Economy!=='undefined'){let coins=document.getElementById('coin-hud');if(!coins){coins=el('span',null,'coin-hud');coins.id='coin-hud';toolbar.append(coins);}coins.textContent='◈ '+(Economy.profile?.coins??'—');coins.dataset.weapon=G.match?.p?.[0]?.equipment?.weapon?.id||'';coins.title=G.match?.p?.[0]?.equipment?.weapon?.name?.[I18N.language]||'';}
+    const uiState=[menu,G.screen,Touch.active,I18N.language,typeof Economy!=='undefined'&&Economy.profile?.coins,G.match?.p?.[0]?.equipment?.weapon?.id].join('/');
+    if(toolbarStamp!==uiState){
+      toolbarStamp=uiState;
+      panel.hidden=!menu;document.getElementById('c').setAttribute('aria-hidden',String(menu));toolbar.hidden=!(['fight','vs'].includes(G.screen)&&!menu);
+      document.getElementById('mobilePause').hidden=G.screen!=='fight';document.getElementById('fullscreen').hidden=!document.documentElement.requestFullscreen;
+      document.getElementById('mobile-hint').textContent=Touch.active?(document.body.classList.contains('portrait')?localize('Move and attack together'):localize('Move and attack together')):localize('Esc / P to pause');
+      if(typeof Economy!=='undefined'){let coins=document.getElementById('coin-hud');if(!coins){coins=el('span',null,'coin-hud');coins.id='coin-hud';toolbar.append(coins);}coins.textContent='◈ '+(Economy.profile?.coins??'—');coins.dataset.weapon=G.match?.p?.[0]?.equipment?.weapon?.id||'';coins.title=G.match?.p?.[0]?.equipment?.weapon?.name?.[I18N.language]||'';}
+    }
     const nextStamp=[menu,G.screen,G.mode,G.selStep,G.pick.join(','),G.stageCur,G.diff,Snd.on,Snd.musicOn,CombatFX.full,G.match?.paused,G.displayIssue,G.match?.result?.winner?.c.id,G.moveFor?.id,G.moveBack,G.arcade?.i,G.arcade?.cont,Campaign.progress?.run,Campaign.progress?.stage,Campaign.saved,!['combos','story'].includes(G.screen)&&typeof Economy!=='undefined'?Economy.version:0,G.screen==='shop'&&typeof ShopUI!=='undefined'?ShopUI.version:0].join('/');
     if(!menu||nextStamp===stamp)return;
     const oldScreen=panel.dataset.screen,oldStep=panel.dataset.step,focused=document.activeElement?.dataset?.focusKey;
     stamp=nextStamp;panel.replaceChildren();panel.className='game-menu';panel.dataset.screen=G.screen;panel.dataset.step=String(G.selStep);
-    panel.style.setProperty('--menu-scene',"url('assets/arenas-hd/"+ARENA_ART_DATA[(G.screen==='stage'?G.stageCur:null)??(G.screen==='select'?CHARS[G.pick[G.selStep===1?1:0]].home:7)].id+"/thumbnail.webp')");
+    const preview=G.screen==='stage' ? G.stageCur : G.screen==='select' ? CHARS[G.pick[G.selStep===1?1:0]].home : 7;
+    panel.style.setProperty('--menu-scene',arenaBackdrop(preview ?? 7));
     const legal=el('nav',null,'legal-links');
     legal.setAttribute('aria-label',localize('Legal information'));
     const legalPage=I18N.language==='en'?'legal/en.html':'legal/';

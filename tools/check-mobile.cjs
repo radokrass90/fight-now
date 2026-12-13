@@ -12,6 +12,10 @@ const sb={console,stick,knob,buttons:[punch,block],Touch:{pressed:new Set()},Key
 vm.createContext(sb);vm.runInContext(fs.readFileSync(root+'/js/touch-controls.js','utf8')+';this.binding=bindTouchControls(stick,knob,buttons,()=>{});',sb);
 stick.fire('pointerdown',1,90,50);punch.fire('pointerdown',2);assert(sb.Touch.r);assert.equal(sb.Touch.lp,1);assert(sb.Touch.pressed.has('lp'));
 punch.fire('pointerup',2);assert.equal(sb.Touch.lp,0);assert(sb.Touch.r,'Attack release must not release movement');
+stick.fire("pointermove",1,95,28);assert(sb.Touch.r&&!sb.Touch.u,"A shallow diagonal should keep walking");
+stick.fire("pointermove",1,60,50);assert(sb.Touch.r,"Ignore small thumb jitter");
+stick.fire("pointermove",1,52,50);assert(!sb.Touch.r,"Release at center");
+stick.fire("pointermove",1,84,14);assert(sb.Touch.r&&sb.Touch.u,"Diagonal jump");
 stick.fire('lostpointercapture',1);assert.equal(sb.Touch.r,0);
 block.fire('pointerdown',3);block.fire('pointerdown',4);block.fire('pointerup',3);assert.equal(sb.Touch.bl,1,'Second finger still owns block');block.fire('pointercancel',4);assert.equal(sb.Touch.bl,0);
 stick.fire('pointerdown',5,50,0);stick.fire('pointerdown',6,0,50);assert(sb.Touch.u);assert(!sb.Touch.l,'Second finger cannot steal stick');
@@ -41,7 +45,7 @@ assert.deepEqual({...rect},{width:393,height:700,x:42,y:90,inverseScale:.5},'The
 // previous full atlases, while all thirty poses remain available for the pair.
 const urls=[];class FakeImage{set src(v){this.url=v;if(v){urls.push(v);queueMicrotask(()=>this.onload?.());}}}
 const art={console,Image:FakeImage,setTimeout,clearTimeout,MOBILE:true,document:{documentElement:{dataset:{}}}};
-vm.createContext(art);for(const f of ['character-art-data','extra-pose-data','character-art','arena-art-data','arena-art'])vm.runInContext(fs.readFileSync(root+'/js/'+f+'.js','utf8'),art);
+vm.createContext(art);for(const f of ['reforged-fighter-data','character-art','arena-art-data','arena-art'])vm.runInContext(fs.readFileSync(root+'/js/'+f+'.js','utf8'),art);
 (async()=>{
  await vm.runInContext('Promise.all([CharacterArt.ready,ArenaArt.ready])',art);
  assert.equal(urls.length,30);assert(urls.every(u=>/portrait|thumbnail/.test(u)));
@@ -54,9 +58,9 @@ vm.createContext(art);for(const f of ['character-art-data','extra-pose-data','ch
  assert.equal(vm.runInContext('[...ArenaArt.entries.values()].filter(e=>e.imageLoaded).length',art),1);
  const sharp=require('sharp');let newBytes=0,oldBytes=0,network=0;
  for(const id of ['dragan','nadine'])for(const n of ['spritesheet','extra-20']){
-  const before=await sharp(root+'/assets/characters-hd/'+id+'/'+n+'.webp').metadata();
-  const after=await sharp(root+'/assets/characters-hd/'+id+'/'+n+'-mobile.webp').metadata();
-  assert.equal(after.width,1280);oldBytes+=before.width*before.height*4;newBytes+=after.width*after.height*4;network+=fs.statSync(root+'/assets/characters-hd/'+id+'/'+n+'-mobile.webp').size;
+  const before=await sharp(root+'/assets/fighters-reforged/'+id+'/'+n+'.webp').metadata();
+  const after=await sharp(root+'/assets/fighters-reforged/'+id+'/'+n+'-mobile.webp').metadata();
+  assert.equal(after.width,1280);oldBytes+=before.width*before.height*4;newBytes+=after.width*after.height*4;network+=fs.statSync(root+'/assets/fighters-reforged/'+id+'/'+n+'-mobile.webp').size;
  }
  assert(newBytes<=16*1024*1024);
  console.log('PASS: multi-touch movement + attacks, per-finger ownership, cancellation, lost capture, reset.');

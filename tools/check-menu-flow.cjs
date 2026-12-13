@@ -41,7 +41,7 @@ run('MobileUI.sync()');assert.equal(panel.querySelectorAll('.mode-action').lengt
 click('Combo list');
 assert.equal(run('G.screen'),'combos');
 assert.equal(panel.querySelectorAll('.combo-card').length,25,'15 fighters and ten weapon families');
-assert.equal(panel.querySelectorAll('.combo-route').length,40,'Every authored sequence is listed');
+assert.equal(panel.querySelectorAll('.combo-route').length,55,'Every authored sequence is listed');
 const inputs=panel.querySelector('select');
 assert.equal(inputs.value,'solo');
 assert.equal(panel.querySelector('kbd').textContent,'J');

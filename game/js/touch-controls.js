@@ -2,7 +2,7 @@
 // Each finger owns its control until release/cancel. Moving off a control or
 // losing the tab must never leave a direction/block latched on.
 function bindTouchControls(stick, knob, buttons, gesture) {
-  let stickId=null, origin=[0,0];
+  let stickId=null, origin=[0,0], radius=1;
   const owners=new Map();
   function capture(control, pointerId) {
     try { control.setPointerCapture(pointerId); return true; }
@@ -11,14 +11,18 @@ function bindTouchControls(stick, knob, buttons, gesture) {
   const clearStick=()=>{stickId=null;Touch.l=Touch.r=Touch.u=Touch.d=0;knob.style.transform='';};
   function move(e){
     let dx=e.clientX-origin[0],dy=e.clientY-origin[1];
-    const radius=stick.getBoundingClientRect().width/2,len=Math.hypot(dx,dy);
+    const len=Math.hypot(dx,dy);
     if(len>radius){dx*=radius/len;dy*=radius/len;}
     knob.style.transform=`translate(${dx}px,${dy}px)`;
-    const dz=radius*.28;Touch.l=dx < -dz;Touch.r=dx > dz;Touch.u=dy < -dz*1.4;Touch.d=dy > dz*1.2;
+    // Separate engage/release thresholds prevent unwanted dashes and jumps.
+    Touch.l=-dx>radius*(Touch.l ? .16:.26);
+    Touch.r=dx>radius*(Touch.r ? .16:.26);
+    Touch.u=-dy>Math.max(radius*(Touch.u ? .34:.5),Math.abs(dx)*(Touch.u ? .46:.64));
+    Touch.d=dy>Math.max(radius*(Touch.d ? .28:.42),Math.abs(dx)*(Touch.d ? .42:.58));
   }
   stick.addEventListener('pointerdown',e=>{
     e.preventDefault();if(stickId!==null||!capture(stick,e.pointerId))return;
-    gesture();stickId=e.pointerId;const r=stick.getBoundingClientRect();origin=[r.left+r.width/2,r.top+r.height/2];
+    gesture();stickId=e.pointerId;const r=stick.getBoundingClientRect();radius=Math.max(1,r.width/2);origin=[r.left+r.width/2,r.top+r.height/2];
     move(e);
   });
   stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId){e.preventDefault();move(e);}});

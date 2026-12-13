@@ -89,7 +89,8 @@ for(const [index,c] of CHARS.entries()){
  const [en,de,a,b,k,end]=SIGNATURES[index],name=I18N.language==='de'?de:en;
  c.combos=[
   {id:c.id+'-signature',name,buttons:['lp','lp','hp','hk'],moves:[null,stringStrike(a,false,true),stringStrike(b,false),stringStrike(end,true)]},
-  {id:c.id+'-flow',name:name+' / '+localize('FLOW'),buttons:['lk','lp','hk'],moves:[null,stringStrike(k,false),stringStrike(b,true)]}
+  {id:c.id+'-flow',name:name+' / '+localize('FLOW'),buttons:['lk','lp','hk'],moves:[null,stringStrike(k,false),stringStrike(b,true)]},
+  {id:c.id+'-rush',name:name+' / '+(I18N.language==='de'?'Ansturm':'Rush'),buttons:['hp','lk','hp'],moves:[null,stringStrike('lowkick',false,true),stringStrike(['upper','hook','ovh','hay','elbow'][index%5],true)]}
  ];
 }
 const WEAPON_STRINGS={bat:['hook','ovh'],staff:['jab','cross'],hammer:['hook','ovh'],axe:['elbow','ovh'],sword:['hook','ovh'],tonfa:['elbow','hook'],chain:['hook','ovh'],spear:['jab','cross'],knuckles:['jab','cross'],blade:['elbow','hook']};
@@ -298,7 +299,7 @@ class Match {
         f.lastTap={dir:horizontal,at:this.simFrame};
       }
       f.lastHorizontal=horizontal;
-      if(horizontal){this.setState(f,'walk');const speed=f.c.walk*(horizontal<0?.82:1)*(this.simFrame<f.dashUntil?1.85:1);f.vx=lerp(f.vx,horizontal*speed*f.facing,.48);return;}
+      if(horizontal){this.setState(f,'walk');const speed=f.c.walk*(horizontal<0?.82:1)*(1+.85*clamp((f.dashUntil-this.simFrame)/5,0,1));f.vx=lerp(f.vx,horizontal*speed*f.facing,.48);return;}
       if (f.state === 'land' && f.st < 4) return;
       this.setState(f, 'idle'); f.vx *= .48; if(Math.abs(f.vx)<.08)f.vx=0;
       return;
@@ -705,7 +706,11 @@ class Match {
     if (f.script) return;
     switch (f.state) {
       case 'idle': case 'land': target = Object.assign({}, st); target.hy = Math.sin(T * 0.09 + f.side) * 2.2; target.fu += Math.sin(T * 0.09) * 3; target.bu += Math.sin(T * 0.09 + 1) * 3; if (f.c.style === 'ginga') { target.lean += Math.sin(T * 0.06) * 8; target.ft += Math.sin(T * 0.06) * 14; target.bt += Math.sin(T * 0.06) * 14; } break;
-      case 'walk': case 'intro': { f.walkPh += .095 + Math.min(6,Math.abs(f.vx||f.c.walk))*.055; const s = Math.sin(f.walkPh); target = Object.assign({}, st); target.ft += s * 20; target.bt -= s * 20; target.fs += Math.min(0, s) * 26 + 4; target.bs += Math.min(0, -s) * 26; target.hy = -Math.abs(Math.cos(f.walkPh)) * 3; break; }
+      case 'walk': case 'intro': { // Drive strides by travel speed and keep the same foot forward on reversal.
+        const direction = Math.sign(f.vx*f.facing) || f.strideDir || 1;
+        if(f.strideDir && f.strideDir!==direction) f.walkPh = -f.walkPh;
+        f.strideDir=direction;
+        f.walkPh += Math.min(.51,Math.abs(f.vx)*.087); const s = Math.sin(f.walkPh); target = Object.assign({}, st); target.ft += s * 20; target.bt -= s * 20; target.fs += Math.min(0, s) * 26 + 4; target.bs += Math.min(0, -s) * 26; target.hy = -Math.abs(Math.cos(f.walkPh)) * 3; break; }
       case 'crouch': target = fullPose(st, 'crouch'); break;
       case 'block': case 'blockstun': target = fullPose(st, f.state === 'blockstun' && f.wasCrouch ? 'cblock' : 'block'); break;
       case 'cblock': target = fullPose(st, 'cblock'); break;

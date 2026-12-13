@@ -284,11 +284,16 @@ function nextArcade() {
   const lvl = A.i < 2 ? (G.diff === 'hard' ? 'normal' : 'easy') : A.i < 5 ? G.diff : 'hard';
   startFight(CHARS[opp].home, lvl);
 }
+function arenaBackdrop(index) {
+  const file='assets/arenas-hd/'+ARENA_ART_DATA[index].id+'/thumbnail.webp';
+  // A relative URL in a CSS variable resolves against the consuming stylesheet.
+  return "url('"+(document.baseURI ? new URL(file,document.baseURI).href : file)+"')";
+}
 function startFight(arena, lvl) {
   BattleMusic.paused=false;
   G.stageCur = null;
   const c1 = CHARS[G.pick[0]], c2 = CHARS[G.pick[1]];
-  gameView.style.setProperty('--fight-scene', "url('assets/arenas-hd/" + ARENA_ART_DATA[arena].id + "/thumbnail.webp')");
+  gameView.style.setProperty('--fight-scene',arenaBackdrop(arena));
   const human1 = { type: 'human', map: G.mode === 'pvp' ? 'p1' : 'solo', touch: true, pad: 0 };
   const ctrl2 = G.mode === 'pvp' ? { type: 'human', map: 'p2', touch: false, pad: 1 } : G.mode === 'training' ? { type: 'dummy' } : { type: 'cpu', level: lvl || G.diff };
   G.matchOpts = { mode: G.mode === 'story' ? 'arcade' : G.mode, arena, c1, c2, ctrl1: human1, ctrl2 };
@@ -329,13 +334,16 @@ function togglePause() {
   touchControls.reset();G.match.paused = !G.match.paused; G.sel = 0; Snd.init();Snd.ui();
   BattleMusic.paused = G.match.paused; BattleMusic.apply();
 }
-function fightScreen(inp) {
+function fightScreen(inp, present=true) {
   const m = G.match;
   BattleMusic.syncMatch(m, (G.mode === 'arcade' && G.arcade && G.arcade.i === G.arcade.list.length - 1) || (G.mode === 'story' && G.matchOpts.campaign?.stage === Campaign.stages.length - 1));
   if (Keys.pressed.has('Escape') || Keys.pressed.has('KeyP')) togglePause();
   const pad = padState(0); if (pad && pad.start && !(Pads.prev[0] || {}).start) togglePause();
   try {
     m.update();
+    if (!present && !m.paused && m.phase!=='matchOver') return;
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(0,0,W,H);
     m.draw(ctx);
   } catch (error) {
     console.error('Fight frame failed', error);
@@ -412,7 +420,7 @@ function movesScreen(inp) {
 // ---------- главен цикъл ----------
 let last = performance.now(), acc = 0;
 function frame(now) {
-  acc += Math.min(100, now - last); last = now;
+  acc = Math.min(4 * (1000/60) + .001, acc + Math.max(0, now - last)); last = now;
   let steps = 0;
   while (acc >= 1000 / 60 && steps < 4) {
     acc -= 1000 / 60; steps++;
@@ -422,18 +430,23 @@ function frame(now) {
     const nativeMenu=typeof MobileUI!=='undefined'&&MobileUI.ownsMenu();
     if(nativeMenu)MobileUI.handleInput(inp);
     if (G.screen !== 'fight' || (G.match && G.match.paused)) { if (handleClicks(inp)) inp.ok = false; }
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, W, H);
+    // Catch up at fixed simulation speed without painting discarded frames.
+    const present = acc < 1000/60 || steps===4;
+    if(G.screen!=='fight'||nativeMenu){
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+    }
     if(!nativeMenu) switch (G.screen) {
       case 'title': titleScreen(inp); break;
       case 'controls': controlsScreen(inp); break;
       case 'select': selectScreen(inp); break;
       case 'stage': stageScreen(inp); break;
       case 'vs': vsScreen(inp); break;
-      case 'fight': fightScreen(inp); break;
+      case 'fight': fightScreen(inp,present); break;
       case 'result': resultScreen(inp); break;
       case 'moves': movesScreen(inp); break;
     }
+    if(!present && !nativeMenu && G.screen==='fight' && !G.match?.paused){endInputFrame();continue;}
     I18N.sync(G.screen,G.match?.paused);
     if(typeof MobileUI!=='undefined')MobileUI.sync();
     touchEl.hidden = !(Touch.active && G.screen === 'fight' && G.match && !G.match.paused && G.match.phase !== 'matchOver');
