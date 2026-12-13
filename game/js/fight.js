@@ -656,7 +656,8 @@ class Match {
     if (h.steal) { const s = Math.min(B.meter, 70); B.meter -= s; A.meter = Math.min(1000, A.meter + s); }
     const big = h.d >= 60;
     this.hitstop = h.comboEnd ? 12 : h.special ? 11 : big ? 10 : 4; B.flash = big ? 3 : 2;
-    Snd.hit(big ? 1 : 0.3); this.spark(px, py, big,undefined,{power:B.hp<=0?4:h.comboEnd||h.special?3:big?2:1,facing:A.facing});
+    if(B.hp>0) Snd.hit(big ? 1 : 0.3,h.limb,B.comboHits,h.comboEnd,px);
+    this.spark(px, py, big,undefined,{power:B.hp<=0?4:h.comboEnd||h.special?3:big?2:1,facing:A.facing});
     if (B.hp <= 0) { B.state = 'air'; B.st = 0; B.vy = 10; B.vx = 6 * A.facing; B.y = Math.max(B.y, 1); this.onKO(A, B); return; }
     if (h.pull) { B.x = clamp(A.x + A.facing * 72, LEFT, RIGHT); B.state = 'hit'; B.st = 0; B.hitstun = h.st; B.vx = 0; B.rot = 0; return; }
     if (h.stun && !B.stunUsed && B.y === 0) { B.stunUsed = true; B.state = 'dizzy'; B.st = 0; B.hitstun = h.stun; B.vx = 0; this.popText(B.x, GROUND - 190, localize("STUNNED"), '#facc15', 20); return; }
@@ -735,7 +736,7 @@ class Match {
   onKO(A, B) {
     if (this.phase !== 'play') return;
     this.phase = 'ko'; this.pt = 0; this.winner = A; this.loser = B; this.slow = 60; this.proj = [];
-    this.announce('K.O.', 80, '#ff3b3b', 110); Snd.say('K O'); Snd.thud();
+    this.announce('K.O.', 80, '#ff3b3b', 110); Snd.say('K O'); Snd.thud(true);
     if (A.state === 'move' && A.move && A.move.air) {} // приземява се нормално
   }
   timeOver() {

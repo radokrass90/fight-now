@@ -33,7 +33,37 @@ function shade(hex, amt) {
 }
 
 // ---------- синтезирани ефекти и записана бойна музика ----------
+// Millisecond offsets and lengths in the mono ElevenLabs effects bank.
+const IMPACT_CLIPS = {
+  jab:[0,155], cross:[175,155], kick:[350,320], heavy:[690,520],
+  guard:[1230,230], swing:[1480,260], fall:[1760,400], ko:[2180,1050]
+};
 const Snd = {
+  punchIndex: 0,
+  async loadImpacts() {
+    try {
+      const response = await fetch('assets/audio/impact-v1.wav');
+      if (!response.ok) return;
+      this.impacts = await this.ctx.decodeAudioData(await response.arrayBuffer());
+    } catch { /* Offline play and unsupported decoders retain synthesized sounds. */ }
+  },
+  clip(key, volume, rate=1, pan=0) {
+    if (!this.on) return true;
+    if (!this.impacts || !this.ctx) return false;
+    const c=this.ctx, src=c.createBufferSource(), gain=c.createGain();
+    const [offset,length]=IMPACT_CLIPS[key];
+    src.buffer=this.impacts;
+    src.playbackRate.value=rate;
+    gain.gain.value=volume;
+    src.connect(gain);
+    if (pan && c.createStereoPanner) {
+      const stereo=c.createStereoPanner();
+      stereo.pan.value=clamp(pan,-.48,.48);
+      gain.connect(stereo); stereo.connect(this.sfx);
+    } else gain.connect(this.sfx);
+    src.start(c.currentTime,offset/1000,length/1000);
+    return true;
+  },
   ctx: null, master: null, sfx: null, mus: null,
   on: store.get('sound', true), musicOn: store.get('music', true),
   init() {
@@ -48,6 +78,7 @@ const Snd = {
       const len = this.ctx.sampleRate;
       this.nb = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
       const d = this.nb.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      this.loadImpacts();
     } catch (e) { this.ctx = null; }
   },
   toggle() { this.on = !this.on; store.set('sound', this.on); if (this.master) this.master.gain.value = this.on ? 0.7 : 0; BattleMusic.apply(); },
@@ -65,10 +96,20 @@ const Snd = {
     const g = c.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     o.connect(g); g.connect(out || this.sfx); o.start(t); o.stop(t + dur + 0.02);
   },
-  hit(p) { this.noise(0.12 + p * 0.1, 1800, 0.5 + p * 0.3, 'lowpass', 300); this.tone(120 + Math.random() * 30, 0.14 + p * 0.1, 'sine', 0.7, 45); },
-  block() { this.tone(1300, 0.05, 'square', 0.12, 700); this.noise(0.06, 3000, 0.3, 'highpass'); },
-  whoosh(p = 1) { this.noise(0.14, 600, 0.18 * p, 'bandpass', 2600); },
-  thud() { this.tone(90, 0.3, 'sine', 0.9, 35); this.noise(0.25, 500, 0.5, 'lowpass', 120); },
+  hit(p, limb, count=1, end=false, x=W/2) {
+    const kick=['ff','bf','fk','bk'].includes(limb);
+    const key=end ? 'heavy' : kick ? 'kick' : (++this.punchIndex%2 ? 'jab' : 'cross');
+    const pitch=end ? .87 : (p>=1 ? .9 : 1.03)+Math.min(3,count-1)*.035;
+    const pan=(x-W/2)/W;
+    if (this.clip(key,kick||end ? .72 : .94,pitch,pan)) {
+      if(p>=1 && !end) this.clip('heavy',.43,.95,pan);
+      if(end) this.clip('cross',.72,1.08,pan);
+      return;
+    }
+    this.noise(0.12 + p * 0.1, 1800, 0.5 + p * 0.3, 'lowpass', 300); this.tone(120 + Math.random() * 30, 0.14 + p * 0.1, 'sine', 0.7, 45); },
+  block() { if(this.clip("guard",.64,rand(.94,1.06)))return; this.tone(1300, 0.05, 'square', 0.12, 700); this.noise(0.06, 3000, 0.3, 'highpass'); },
+  whoosh(p = 1) { if(this.clip("swing",.39*p,rand(1.05,1.24)))return; this.noise(0.14, 600, 0.18 * p, 'bandpass', 2600); },
+  thud(ko=false) { if(this.clip(ko?"ko":"fall",ko ? .74:.81,ko?1:rand(.9,1.04)))return; this.tone(90, 0.3, 'sine', 0.9, 35); this.noise(0.25, 500, 0.5, 'lowpass', 120); },
   zap() { this.tone(520, 0.25, 'sawtooth', 0.15, 1400); },
   ui() { this.tone(660, 0.05, 'square', 0.08, 880); },
   ok() { this.tone(520, 0.08, 'square', 0.1, 1040); this.tone(780, 0.12, 'square', 0.08, 1560); },
